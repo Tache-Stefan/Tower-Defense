@@ -52,7 +52,7 @@ namespace my_std {
         T* m_data{ nullptr };
         size_t m_size{ 0 };
         size_t m_capacity{ 0 };
-        static constexpr size_t m_INIT_CAP = 10;
+        static constexpr size_t m_INIT_CAP = 16;
     };
 
     template<typename T>
