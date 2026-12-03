@@ -116,3 +116,16 @@ else()
 endif()
 
 add_test(NAME VectorTests COMMAND VectorTests)
+
+add_executable(SparseSetTests
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_sparse_set.cpp"
+)
+target_include_directories(SparseSetTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_compile_features(SparseSetTests PRIVATE cxx_std_20)
+if(MSVC)
+    target_compile_options(SparseSetTests PRIVATE /W4)
+else()
+    target_compile_options(SparseSetTests PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+add_test(NAME SparseSetTests COMMAND SparseSetTests)
