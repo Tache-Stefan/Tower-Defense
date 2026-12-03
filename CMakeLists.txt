@@ -100,3 +100,19 @@ if(PROJECT_SOURCES)
 else()
     message(STATUS "No source files found in src/ (or main.cpp); ${PROJECT_NAME} executable target skipped.")
 endif()
+
+# --- Tests ---
+enable_testing()
+
+add_executable(VectorTests
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_vector.cpp"
+)
+target_include_directories(VectorTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_compile_features(VectorTests PRIVATE cxx_std_20)
+if(MSVC)
+    target_compile_options(VectorTests PRIVATE /W4)
+else()
+    target_compile_options(VectorTests PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+add_test(NAME VectorTests COMMAND VectorTests)
