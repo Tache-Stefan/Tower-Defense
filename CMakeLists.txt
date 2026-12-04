@@ -142,3 +142,16 @@ else()
 endif()
 
 add_test(NAME RegistryTests COMMAND RegistryTests)
+
+add_executable(LocalizationTests
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_localization.cpp"
+)
+target_include_directories(LocalizationTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_compile_features(LocalizationTests PRIVATE cxx_std_20)
+if(MSVC)
+    target_compile_options(LocalizationTests PRIVATE /W4)
+else()
+    target_compile_options(LocalizationTests PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+add_test(NAME LocalizationTests COMMAND LocalizationTests)
