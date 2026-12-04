@@ -129,3 +129,16 @@ else()
 endif()
 
 add_test(NAME SparseSetTests COMMAND SparseSetTests)
+
+add_executable(RegistryTests
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_registry.cpp"
+)
+target_include_directories(RegistryTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_compile_features(RegistryTests PRIVATE cxx_std_20)
+if(MSVC)
+    target_compile_options(RegistryTests PRIVATE /W4)
+else()
+    target_compile_options(RegistryTests PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+add_test(NAME RegistryTests COMMAND RegistryTests)
