@@ -112,54 +112,21 @@ endif()
 # --- Tests ---
 enable_testing()
 
-add_executable(VectorTests
-    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_vector.cpp"
-)
-target_include_directories(VectorTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
-target_compile_features(VectorTests PRIVATE cxx_std_20)
-if(MSVC)
-    target_compile_options(VectorTests PRIVATE /W4 /utf-8)
-else()
-    target_compile_options(VectorTests PRIVATE -Wall -Wextra -Wpedantic)
-endif()
+function(add_unit_test target_name source_file)
+    add_executable(${target_name} "${CMAKE_CURRENT_SOURCE_DIR}/${source_file}")
+    target_include_directories(${target_name} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+    target_compile_features(${target_name} PRIVATE cxx_std_20)
+    if(MSVC)
+        target_compile_options(${target_name} PRIVATE /W4 /utf-8)
+    else()
+        target_compile_options(${target_name} PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME ${target_name} COMMAND ${target_name})
+endfunction()
 
-add_test(NAME VectorTests COMMAND VectorTests)
-
-add_executable(SparseSetTests
-    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_sparse_set.cpp"
-)
-target_include_directories(SparseSetTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
-target_compile_features(SparseSetTests PRIVATE cxx_std_20)
-if(MSVC)
-    target_compile_options(SparseSetTests PRIVATE /W4 /utf-8)
-else()
-    target_compile_options(SparseSetTests PRIVATE -Wall -Wextra -Wpedantic)
-endif()
-
-add_test(NAME SparseSetTests COMMAND SparseSetTests)
-
-add_executable(RegistryTests
-    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_registry.cpp"
-)
-target_include_directories(RegistryTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
-target_compile_features(RegistryTests PRIVATE cxx_std_20)
-if(MSVC)
-    target_compile_options(RegistryTests PRIVATE /W4 /utf-8)
-else()
-    target_compile_options(RegistryTests PRIVATE -Wall -Wextra -Wpedantic)
-endif()
-
-add_test(NAME RegistryTests COMMAND RegistryTests)
-
-add_executable(LocalizationTests
-    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_localization.cpp"
-)
-target_include_directories(LocalizationTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
-target_compile_features(LocalizationTests PRIVATE cxx_std_20)
-if(MSVC)
-    target_compile_options(LocalizationTests PRIVATE /W4 /utf-8)
-else()
-    target_compile_options(LocalizationTests PRIVATE -Wall -Wextra -Wpedantic)
-endif()
-
-add_test(NAME LocalizationTests COMMAND LocalizationTests)
+add_unit_test(VectorTests       tests/test_vector.cpp)
+add_unit_test(SparseSetTests    tests/test_sparse_set.cpp)
+add_unit_test(RegistryTests     tests/test_registry.cpp)
+add_unit_test(LocalizationTests tests/test_localization.cpp)
+add_unit_test(MapTests          tests/test_map.cpp)
+add_unit_test(GameSessionTests  tests/test_game_session.cpp)
