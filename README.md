@@ -28,3 +28,7 @@ You can also run individual test binaries directly:
 ./build/VectorTests
 ./build/SparseSetTests
 ```
+
+## Credits & Licenses
+
+- **Fonts:** [Noto Sans](https://fonts.google.com/noto/specimen/Noto+Sans) and [Noto Sans JP](https://fonts.google.com/noto/specimen/Noto+Sans+JP) by Google, licensed under the [SIL Open Font License 1.1](https://openfontlicense.org/).
