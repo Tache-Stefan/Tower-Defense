@@ -21,59 +21,35 @@ struct App {
 };
 
 void load_ui_font() {
-    static constexpr const char* BASE_LATIN_FONTS[] = {
-        "assets/fonts/base.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-        "C:/Windows/Fonts/segoeui.ttf",
-        "C:/Windows/Fonts/arial.ttf",
-        "/System/Library/Fonts/Supplemental/Arial.ttf"
-    };
-
-    static constexpr const char* CJK_FONTS[] = {
-        "assets/fonts/cjk.ttf",
-        "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf",
-        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
-        "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
-        "C:/Windows/Fonts/meiryo.ttc",
-        "C:/Windows/Fonts/msgothic.ttc",
-        "/System/Library/Fonts/Hiragino Sans GB.ttc"
-    };
-
+    constexpr const char* BASE_FONT_PATH = "assets/fonts/base.ttf";
+    constexpr const char* CJK_FONT_PATH = "assets/fonts/cjk.ttf";
     constexpr float font_size = 20.0f;
+
     ImGuiIO& io = ImGui::GetIO();
     ImFont* base_font = nullptr;
 
-    for (const char* path : BASE_LATIN_FONTS) {
-        if (FileExists(path)) {
-            base_font = io.Fonts->AddFontFromFileTTF(path, font_size);
-            if (base_font != nullptr) {
-                io.FontDefault = base_font;
-                TraceLog(LOG_INFO, "Loaded base UI font: %s", path);
-                break;
-            }
+    if (FileExists(BASE_FONT_PATH)) {
+        base_font = io.Fonts->AddFontFromFileTTF(BASE_FONT_PATH, font_size);
+        if (base_font != nullptr) {
+            io.FontDefault = base_font;
+            TraceLog(LOG_INFO, "Loaded base UI font: %s", BASE_FONT_PATH);
         }
-    }
-
-    for (const char* path : CJK_FONTS) {
-        if (FileExists(path)) {
-            ImFontConfig cfg;
-            cfg.MergeMode = (base_font != nullptr);
-            ImFont* cjk_font = io.Fonts->AddFontFromFileTTF(path, font_size, &cfg);
-            if (cjk_font != nullptr) {
-                if (base_font == nullptr) {
-                    io.FontDefault = cjk_font;
-                }
-                TraceLog(LOG_INFO, "Loaded CJK UI font (merged=%d): %s", cfg.MergeMode ? 1 : 0, path);
-                return;
-            }
-        }
-    }
-
-    if (base_font == nullptr) {
-        TraceLog(LOG_WARNING, "No system fonts found; falling back to default ImGui font.");
     } else {
-        TraceLog(LOG_WARNING, "No CJK font found; Kanji glyphs will not render.");
+        TraceLog(LOG_WARNING, "Base UI font not found: %s", BASE_FONT_PATH);
+    }
+
+    if (FileExists(CJK_FONT_PATH)) {
+        ImFontConfig cfg;
+        cfg.MergeMode = (base_font != nullptr);
+        ImFont* cjk_font = io.Fonts->AddFontFromFileTTF(CJK_FONT_PATH, font_size, &cfg);
+        if (cjk_font != nullptr) {
+            if (base_font == nullptr) {
+                io.FontDefault = cjk_font;
+            }
+            TraceLog(LOG_INFO, "Loaded CJK UI font (merged=%d): %s", cfg.MergeMode ? 1 : 0, CJK_FONT_PATH);
+        }
+    } else {
+        TraceLog(LOG_WARNING, "CJK UI font not found: %s; Kanji glyphs will not render.", CJK_FONT_PATH);
     }
 }
 

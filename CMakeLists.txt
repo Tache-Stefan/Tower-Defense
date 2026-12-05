@@ -97,6 +97,14 @@ if(PROJECT_SOURCES)
     else()
         target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra -Wpedantic)
     endif()
+
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/assets")
+        add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
+                "${CMAKE_CURRENT_SOURCE_DIR}/assets"
+                "$<TARGET_FILE_DIR:${PROJECT_NAME}>/assets"
+        )
+    endif()
 else()
     message(STATUS "No source files found in src/ (or main.cpp); ${PROJECT_NAME} executable target skipped.")
 endif()
