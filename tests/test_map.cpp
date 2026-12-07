@@ -62,6 +62,21 @@ void test_coordinate_conversion() {
     assert(center.x == 128.0f + 3.5f * 64.0f);
     assert(center.y == 64.0f + 5.5f * 64.0f);
 
+    const game::Vec2 grid_center = map.tile_center_grid(3, 5);
+    assert(grid_center.x == 3.5f);
+    assert(grid_center.y == 5.5f);
+    const game::Vec2 screen_from_grid = map.grid_to_screen(grid_center);
+    assert(screen_from_grid.x == center.x);
+    assert(screen_from_grid.y == center.y);
+
+    const game::Vec2 wp0_grid = map.waypoint_grid_pos(0);
+    assert(wp0_grid.x == static_cast<float>(map.waypoints[0].col) + 0.5f);
+    assert(wp0_grid.y == static_cast<float>(map.waypoints[0].row) + 0.5f);
+    const game::Vec2 wp0_screen = map.grid_to_screen(wp0_grid);
+    const game::Vec2 wp0_world = map.waypoint_world_pos(0);
+    assert(wp0_screen.x == wp0_world.x);
+    assert(wp0_screen.y == wp0_world.y);
+
     game::GridCoord coord;
     assert(map.screen_to_grid(center.x, center.y, coord));
     assert(coord == (game::GridCoord{3, 5}));

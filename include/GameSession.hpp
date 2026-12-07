@@ -1,8 +1,12 @@
 #pragma once
 
+#include <cstddef>
+
 #include "Config.hpp"
+#include "EnemySystems.hpp"
 #include "Map.hpp"
 #include "Registry.hpp"
+#include "WaveSystem.hpp"
 
 namespace game {
 
@@ -13,6 +17,7 @@ namespace game {
 
         ecs::Registry registry;
         Map map;
+        WaveSpawner wave_spawner;
 
         int base_hp = STARTING_BASE_HP;
         int gold = STARTING_GOLD;
@@ -20,6 +25,7 @@ namespace game {
         int total_waves = DEFAULT_TOTAL_WAVES;
         bool wave_active = false;
         bool fast_forward = false;
+        float sim_accumulator = 0.0f;
 
         GameSession() {
             reset();
@@ -28,12 +34,63 @@ namespace game {
         void reset() {
             registry.clear();
             map = Map::create_default();
+            wave_spawner.reset();
             base_hp = STARTING_BASE_HP;
             gold = STARTING_GOLD;
             current_wave = 0;
             total_waves = DEFAULT_TOTAL_WAVES;
             wave_active = false;
             fast_forward = false;
+            sim_accumulator = 0.0f;
+        }
+
+        bool can_start_wave() const noexcept {
+            return !is_game_over() && !wave_active && current_wave < total_waves;
+        }
+
+        bool start_next_wave() noexcept {
+            if (!can_start_wave()) return false;
+            if (!wave_spawner.start_wave(static_cast<size_t>(current_wave))) return false;
+            ++current_wave;
+            wave_active = true;
+            return true;
+        }
+
+        size_t update(float frame_dt) {
+            if (frame_dt <= 0.0f || is_game_over() || is_victory()) return 0;
+
+            if (frame_dt > config::MAX_FRAME_DT) {
+                frame_dt = config::MAX_FRAME_DT;
+            }
+
+            sim_accumulator += frame_dt * speed_multiplier();
+
+            size_t steps = 0;
+            while (sim_accumulator >= config::FIXED_DT) {
+                step_simulation(config::FIXED_DT);
+                sim_accumulator -= config::FIXED_DT;
+                ++steps;
+
+                if (is_game_over() || is_victory()) {
+                    sim_accumulator = 0.0f;
+                    break;
+                }
+            }
+
+            return steps;
+        }
+
+        void step_simulation(const float dt) {
+            wave_spawn_system(wave_spawner, registry, map, dt);
+            enemy_status_system(registry, dt);
+            enemy_movement_system(registry, map, dt);
+            const EnemyCleanupResult cleanup = enemy_cleanup_system(registry);
+            add_gold(cleanup.gold_earned);
+            damage_base(cleanup.base_damage);
+
+            if (wave_active && !wave_spawner.active && registry.enemies.empty()) {
+                wave_active = false;
+            }
         }
 
         void damage_base(const int amount) noexcept {
@@ -72,7 +129,7 @@ namespace game {
         }
 
         bool is_victory() const noexcept {
-            return !is_game_over() && current_wave >= total_waves && !wave_active && registry.alive_count == 0;
+            return !is_game_over() && current_wave >= total_waves && !wave_active && registry.enemies.empty();
         }
     };
 

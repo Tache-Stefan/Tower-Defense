@@ -85,16 +85,61 @@ void test_victory_condition() {
     session.wave_active = false;
     assert(session.is_victory());
 
-    // Alive entity prevents victory
-    const ecs::Entity e = session.registry.create_entity();
+    // Non-enemy entity (e.g., a placed tower) does NOT prevent victory
+    const ecs::Entity tower = session.registry.create_entity();
+    session.registry.positions.insert(tower, {2.5f, 3.5f});
+    assert(session.is_victory());
+
+    // Alive enemy entity prevents victory until destroyed
+    const ecs::Entity enemy = session.registry.create_entity();
+    session.registry.enemies.insert(enemy, {ecs::EnemyType::Basic, 1.8f, 15, 1, 0.0f, 1.0f, 0.0f});
     assert(!session.is_victory());
-    session.registry.destroy_entity(e);
+    session.registry.destroy_entity(enemy);
     assert(session.is_victory());
 
     // Base HP 0 means Game Over, not Victory
     session.damage_base(session.base_hp);
     assert(session.is_game_over());
     assert(!session.is_victory());
+}
+
+void test_fixed_timestep_update() {
+    game::GameSession session;
+    assert(session.can_start_wave());
+
+    // Zero or negative dt runs 0 steps
+    assert(session.update(0.0f) == 0);
+    assert(session.update(-0.5f) == 0);
+
+    // 1x speed: 6 fixed steps
+    const float sample_dt = config::FIXED_DT * 6.0f + 0.0001f;
+    const size_t steps_1x = session.update(sample_dt);
+    assert(steps_1x == 6);
+
+    // 2x speed runs twice as many steps for the same frame_dt
+    session.reset();
+    session.toggle_fast_forward();
+    const size_t steps_2x = session.update(sample_dt);
+    assert(steps_2x == 12);
+
+    // Large frame spike is clamped to MAX_FRAME_DT
+    session.reset();
+    session.toggle_fast_forward();
+    const size_t max_dt_steps = session.update(config::MAX_FRAME_DT);
+    session.reset();
+    session.toggle_fast_forward();
+    const size_t clamped_steps = session.update(5.0f);
+    assert(max_dt_steps > 0);
+    assert(clamped_steps == max_dt_steps);
+
+    // Reset clears leftover accumulator
+    session.reset();
+    assert(session.sim_accumulator == 0.0f);
+
+    // Stops ticking on Game Over
+    session.damage_base(session.base_hp);
+    assert(!session.can_start_wave());
+    assert(session.update(0.1f) == 0);
 }
 
 }
@@ -104,6 +149,7 @@ int main() {
     test_economy_and_base_damage();
     test_fast_forward_and_reset();
     test_victory_condition();
+    test_fixed_timestep_update();
 
     std::cout << "All GameSession tests passed!\n";
     return 0;

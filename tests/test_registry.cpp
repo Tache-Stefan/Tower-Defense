@@ -40,26 +40,38 @@ void test_destroy_cleans_all_components() {
 
     reg.positions.insert(e0, {1.0f, 2.0f});
     reg.healths.insert(e0, {50, 100});
+    reg.enemies.insert(e0, {ecs::EnemyType::Fast, 3.2f, 12, 1, 0.0f, 1.0f, 0.0f});
+    reg.path_followers.insert(e0, {1, 0.0f, false});
 
     reg.positions.insert(e1, {3.0f, 4.0f});
     reg.healths.insert(e1, {80, 100});
+    reg.enemies.insert(e1, {ecs::EnemyType::Heavy, 1.0f, 35, 3, 0.0f, 1.0f, 0.0f});
+    reg.path_followers.insert(e1, {2, 4.5f, false});
 
     reg.destroy_entity(e0);
     assert(!reg.is_alive(e0));
     assert(!reg.positions.contains(e0));
     assert(!reg.healths.contains(e0));
+    assert(!reg.enemies.contains(e0));
+    assert(!reg.path_followers.contains(e0));
     assert(reg.positions.size() == 1);
     assert(reg.healths.size() == 1);
+    assert(reg.enemies.size() == 1);
+    assert(reg.path_followers.size() == 1);
 
     // Recycled ID starts clean
     const ecs::Entity e_new = reg.create_entity();
     assert(e_new == e0);
     assert(!reg.positions.contains(e_new));
     assert(!reg.healths.contains(e_new));
+    assert(!reg.enemies.contains(e_new));
+    assert(!reg.path_followers.contains(e_new));
 
     // Surviving entity is untouched
     assert(reg.positions.get(e1).x == 3.0f);
     assert(reg.healths.get(e1).hp == 80);
+    assert(reg.enemies.get(e1).type == ecs::EnemyType::Heavy);
+    assert(reg.path_followers.get(e1).waypoint_index == 2);
 }
 
 void test_movement_system_iteration() {
@@ -98,12 +110,16 @@ void test_clear() {
     const ecs::Entity e0 = reg.create_entity();
     reg.positions.insert(e0, {5.0f, 6.0f});
     reg.healths.insert(e0, {25, 25});
+    reg.enemies.insert(e0, {ecs::EnemyType::Basic, 1.8f, 15, 1, 0.0f, 1.0f, 0.0f});
+    reg.path_followers.insert(e0, {1, 0.0f, false});
 
     reg.clear();
     assert(reg.alive_count == 0);
     assert(!reg.is_alive(e0));
     assert(reg.positions.empty());
     assert(reg.healths.empty());
+    assert(reg.enemies.empty());
+    assert(reg.path_followers.empty());
 
     const ecs::Entity fresh = reg.create_entity();
     assert(fresh == 0);

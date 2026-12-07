@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cstdio>
 
 #include "Config.hpp"
 #include "GameSession.hpp"
@@ -217,6 +218,42 @@ void draw_map(const game::Map& map) {
     }
 }
 
+void draw_enemies(const game::GameSession& session) {
+    const ecs::Registry& reg = session.registry;
+    const game::Map& map = session.map;
+    const float ts = map.tile_size;
+
+    for (size_t i = 0; i < reg.enemies.size(); ++i) {
+        const ecs::Entity entity = reg.enemies.entity_at(i);
+        const ecs::Enemy& enemy = reg.enemies.component_at(i);
+        const ecs::Position* pos = reg.positions.try_get(entity);
+        if (pos == nullptr) continue;
+
+        const game::Vec2 screen = map.grid_to_screen(pos->x, pos->y);
+        const config::EnemyArchetype& stats = game::enemy_archetype(enemy.type);
+        const float radius = stats.radius * ts;
+
+        DrawCircleV(Vector2{screen.x, screen.y}, radius, to_raylib(stats.color));
+        DrawCircleLines(static_cast<int>(screen.x), static_cast<int>(screen.y), radius,
+                        to_raylib(config::colors::ENEMY_OUTLINE));
+
+        if (const ecs::Health* health = reg.healths.try_get(entity); health != nullptr && health->max_hp > 0) {
+            const float ratio = std::clamp(
+                static_cast<float>(health->hp) / static_cast<float>(health->max_hp),
+                0.0f,
+                1.0f
+            );
+            const float bar_w = radius * 2.0f;
+            const float bar_h = std::max(3.0f, ts * 0.08f);
+            const float bar_x = screen.x - bar_w * 0.5f;
+            const float bar_y = screen.y - radius - bar_h - 4.0f;
+
+            DrawRectangleRec(Rectangle{bar_x, bar_y, bar_w, bar_h}, to_raylib(config::colors::HP_BAR_BG));
+            DrawRectangleRec(Rectangle{bar_x, bar_y, bar_w * ratio, bar_h}, to_raylib(config::colors::HP_BAR_FILL));
+        }
+    }
+}
+
 void draw_playing_top_bar(App& app) {
     ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
     ImGui::SetNextWindowSize(ImVec2(static_cast<float>(GetScreenWidth()), config::TOP_BAR_HEIGHT), ImGuiCond_Always);
@@ -225,12 +262,44 @@ void draw_playing_top_bar(App& app) {
         ImGuiWindowFlags_NoResize |
         ImGuiWindowFlags_NoMove |
         ImGuiWindowFlags_NoCollapse |
-        ImGuiWindowFlags_NoTitleBar;
+        ImGuiWindowFlags_NoTitleBar |
+        ImGuiWindowFlags_NoScrollbar;
 
     ImGui::Begin("##PlayingTopBar", nullptr, flags);
+
     if (ImGui::Button(loc::text(app.language, loc::TextId::BackToMenu))) {
         app.state = AppState::MainMenu;
     }
+
+    ImGui::SameLine(0.0f, 24.0f);
+    ImGui::Text("%s: %d", loc::text(app.language, loc::TextId::HudBaseHp), app.session.base_hp);
+
+    ImGui::SameLine(0.0f, 20.0f);
+    ImGui::Text("%s: %d", loc::text(app.language, loc::TextId::HudGold), app.session.gold);
+
+    ImGui::SameLine(0.0f, 20.0f);
+    ImGui::Text("%s: %d / %d",
+                loc::text(app.language, loc::TextId::HudWave),
+                app.session.current_wave,
+                app.session.total_waves);
+
+    ImGui::SameLine(0.0f, 24.0f);
+    ImGui::BeginDisabled(!app.session.can_start_wave());
+    if (ImGui::Button(loc::text(app.language, loc::TextId::StartWave))) {
+        app.session.start_next_wave();
+    }
+    ImGui::EndDisabled();
+
+    ImGui::SameLine(0.0f, 12.0f);
+    const char* speed_label = loc::text(app.language, loc::TextId::HudSpeed);
+    char speed_buf[64];
+    std::snprintf(speed_buf, sizeof(speed_buf), "%s: %s###SpeedToggle",
+                  speed_label,
+                  app.session.is_fast_forward() ? "2x" : "1x");
+    if (ImGui::Button(speed_buf)) {
+        app.session.toggle_fast_forward();
+    }
+
     ImGui::End();
 }
 
@@ -276,6 +345,15 @@ int main() {
     App app;
 
     while (!WindowShouldClose() && !app.should_quit) {
+        if (app.state == AppState::Playing) {
+            app.session.update(GetFrameTime());
+            if (app.session.is_game_over()) {
+                app.state = AppState::GameOver;
+            } else if (app.session.is_victory()) {
+                app.state = AppState::Victory;
+            }
+        }
+
         BeginDrawing();
         ClearBackground(to_raylib(config::colors::BACKGROUND));
 
@@ -285,6 +363,7 @@ int main() {
                 static_cast<float>(GetScreenHeight())
             );
             draw_map(app.session.map);
+            draw_enemies(app.session);
         }
 
         rlImGuiBegin();

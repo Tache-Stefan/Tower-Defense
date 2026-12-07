@@ -45,6 +45,8 @@ namespace config {
     inline constexpr int DEFAULT_TOTAL_WAVES = 5;
     inline constexpr float NORMAL_SPEED = 1.0f;
     inline constexpr float FAST_FORWARD_SPEED = 2.0f;
+    inline constexpr float FIXED_DT = 1.0f / 60.0f;
+    inline constexpr float MAX_FRAME_DT = 0.25f;
 
     // Color Palette
     namespace colors {
@@ -65,6 +67,27 @@ namespace config {
         inline constexpr RGBA HOVER_VALID_BORDER  = {240, 255, 240, 220};
         inline constexpr RGBA HOVER_INVALID_FILL  = {255, 90, 90, 35};
         inline constexpr RGBA HOVER_INVALID_BORDER = {255, 110, 110, 200};
+        inline constexpr RGBA ENEMY_BASIC         = {224, 92, 78, 255};
+        inline constexpr RGBA ENEMY_FAST          = {242, 196, 68, 255};
+        inline constexpr RGBA ENEMY_HEAVY         = {156, 86, 204, 255};
+        inline constexpr RGBA ENEMY_OUTLINE       = {20, 24, 30, 255};
+        inline constexpr RGBA HP_BAR_BG           = {30, 34, 42, 220};
+        inline constexpr RGBA HP_BAR_FILL         = {92, 214, 112, 255};
+    }
+
+    struct EnemyArchetype {
+        int max_hp;
+        float speed;
+        int gold_reward;
+        int base_damage;
+        float radius;
+        RGBA color;
+    };
+
+    namespace enemies {
+        inline constexpr EnemyArchetype BASIC = {50,  1.8f, 15, 1, 0.26f, colors::ENEMY_BASIC};
+        inline constexpr EnemyArchetype FAST  = {30,  3.2f, 12, 1, 0.20f, colors::ENEMY_FAST};
+        inline constexpr EnemyArchetype HEAVY = {150, 1.0f, 35, 3, 0.34f, colors::ENEMY_HEAVY};
     }
 
 }
