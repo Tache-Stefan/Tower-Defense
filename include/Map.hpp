@@ -108,11 +108,31 @@ namespace game {
             return tile_at(col, row) == TileType::Buildable;
         }
 
-        Vec2 tile_center(const int col, const int row) const noexcept {
+        Vec2 tile_center_grid(const int col, const int row) const noexcept {
             return Vec2{
-                origin_x + (static_cast<float>(col) + 0.5f) * tile_size,
-                origin_y + (static_cast<float>(row) + 0.5f) * tile_size
+                static_cast<float>(col) + 0.5f,
+                static_cast<float>(row) + 0.5f
             };
+        }
+
+        Vec2 grid_to_screen(const float grid_x, const float grid_y) const noexcept {
+            return Vec2{
+                origin_x + grid_x * tile_size,
+                origin_y + grid_y * tile_size
+            };
+        }
+
+        Vec2 grid_to_screen(const Vec2 grid_pos) const noexcept {
+            return grid_to_screen(grid_pos.x, grid_pos.y);
+        }
+
+        Vec2 tile_center(const int col, const int row) const noexcept {
+            return grid_to_screen(tile_center_grid(col, row));
+        }
+
+        Vec2 waypoint_grid_pos(const size_t index) const noexcept {
+            if (index >= waypoints.size()) return Vec2{0.0f, 0.0f};
+            return tile_center_grid(waypoints[index].col, waypoints[index].row);
         }
 
         Vec2 waypoint_world_pos(const size_t index) const noexcept {

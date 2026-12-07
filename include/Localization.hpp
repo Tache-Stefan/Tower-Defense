@@ -27,6 +27,11 @@ namespace loc {
         GameOverTitle,
         GameOverPlaceholder,
         Restart,
+        HudBaseHp,
+        HudGold,
+        HudWave,
+        StartWave,
+        HudSpeed,
         Count
     };
 
@@ -56,7 +61,12 @@ namespace loc {
             "You defended the base.",
             "Game Over",
             "The base has fallen.",
-            "Restart"
+            "Restart",
+            "HP",
+            "Gold",
+            "Wave",
+            "Start Wave",
+            "Speed"
         },
         // Romanian
         {
@@ -74,7 +84,12 @@ namespace loc {
             "Ai apărat baza cu succes.",
             "Joc Terminat",
             "Baza a fost distrusă.",
-            "Reîncepe"
+            "Reîncepe",
+            "Viață",
+            "Aur",
+            "Val",
+            "Începe Valul",
+            "Viteză"
         },
         // Japanese (with Kanji)
         {
@@ -92,7 +107,12 @@ namespace loc {
             "拠点を守り抜きました。",
             "敗北",
             "拠点が陥落しました。",
-            "再挑戦"
+            "再挑戦",
+            "耐久",
+            "資金",
+            "波",
+            "波開始",
+            "速度"
         }
     };
 
