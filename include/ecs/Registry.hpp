@@ -18,6 +18,8 @@ namespace ecs {
         my_std::SparseSet<Health> healths;
         my_std::SparseSet<Enemy> enemies;
         my_std::SparseSet<PathFollower> path_followers;
+        my_std::SparseSet<Tower> towers;
+        my_std::SparseSet<Projectile> projectiles;
 
         my_std::Vector<Entity> free_entities;
         my_std::Vector<uint8_t> alive;
@@ -47,6 +49,8 @@ namespace ecs {
             healths.remove(entity);
             enemies.remove(entity);
             path_followers.remove(entity);
+            towers.remove(entity);
+            projectiles.remove(entity);
 
             alive[entity] = 0;
             free_entities.push_back(entity);
@@ -63,6 +67,8 @@ namespace ecs {
             healths.clear();
             enemies.clear();
             path_followers.clear();
+            towers.clear();
+            projectiles.clear();
 
             free_entities.clear();
             alive.clear();

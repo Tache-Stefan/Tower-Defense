@@ -73,6 +73,14 @@ namespace config {
         inline constexpr RGBA ENEMY_OUTLINE       = {20, 24, 30, 255};
         inline constexpr RGBA HP_BAR_BG           = {30, 34, 42, 220};
         inline constexpr RGBA HP_BAR_FILL         = {92, 214, 112, 255};
+        inline constexpr RGBA TOWER_BASIC         = {84, 168, 240, 255};
+        inline constexpr RGBA TOWER_SLOW          = {96, 212, 224, 255};
+        inline constexpr RGBA TOWER_BOMB          = {236, 134, 62, 255};
+        inline constexpr RGBA TOWER_OUTLINE       = {20, 24, 30, 255};
+        inline constexpr RGBA TOWER_RANGE_FILL    = {180, 220, 255, 32};
+        inline constexpr RGBA TOWER_RANGE_BORDER  = {180, 220, 255, 160};
+        inline constexpr RGBA PROJECTILE_BASIC    = {245, 245, 255, 255};
+        inline constexpr RGBA PROJECTILE_BOMB     = {255, 178, 72, 255};
     }
 
     struct EnemyArchetype {
@@ -88,6 +96,58 @@ namespace config {
         inline constexpr EnemyArchetype BASIC = {50,  1.8f, 15, 1, 0.26f, colors::ENEMY_BASIC};
         inline constexpr EnemyArchetype FAST  = {30,  3.2f, 12, 1, 0.20f, colors::ENEMY_FAST};
         inline constexpr EnemyArchetype HEAVY = {150, 1.0f, 35, 3, 0.34f, colors::ENEMY_HEAVY};
+    }
+
+    struct TowerArchetype {
+        int cost;
+        int upgrade_cost;
+        int damage;
+        int damage_per_level;
+        float range;              // tiles
+        float range_per_level;    // tiles
+        float fire_rate;          // shots/pulses per second
+        float fire_rate_per_level;
+        float projectile_speed;   // tiles per second (0 for aura/pulse towers)
+        float splash_radius;      // tiles (0 for single-target)
+        float slow_factor;        // 1.0 = no slow, < 1.0 = slowed
+        float slow_duration;      // seconds
+        RGBA color;
+    };
+
+    namespace towers {
+        inline constexpr int MAX_LEVEL = 3;
+        inline constexpr float SELL_REFUND_RATIO = 0.70f;
+        inline constexpr float OVERCLOCK_MULTIPLIER = 2.0f;
+
+        inline constexpr TowerArchetype BASIC = {
+            50, 40,
+            20, 12,
+            2.8f, 0.4f,
+            1.2f, 0.25f,
+            10.0f, 0.0f,
+            1.0f, 0.0f,
+            colors::TOWER_BASIC
+        };
+
+        inline constexpr TowerArchetype SLOW = {
+            60, 45,
+            0, 0,
+            2.4f, 0.35f,
+            1.0f, 0.15f,
+            0.0f, 0.0f,
+            0.55f, 1.5f,
+            colors::TOWER_SLOW
+        };
+
+        inline constexpr TowerArchetype BOMB = {
+            85, 65,
+            35, 20,
+            2.6f, 0.3f,
+            0.65f, 0.15f,
+            6.5f, 1.25f,
+            1.0f, 0.0f,
+            colors::TOWER_BOMB
+        };
     }
 
 }
