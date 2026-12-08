@@ -1,4 +1,4 @@
-#include "GameSession.hpp"
+#include "game/GameSession.hpp"
 
 #include <cassert>
 #include <iostream>

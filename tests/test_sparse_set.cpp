@@ -1,4 +1,4 @@
-#include "SparseSet.hpp"
+#include "core/SparseSet.hpp"
 
 #include <cassert>
 #include <cstdint>

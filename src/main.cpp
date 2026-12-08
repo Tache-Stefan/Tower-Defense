@@ -2,7 +2,7 @@
 #include <cstdio>
 
 #include "Config.hpp"
-#include "GameSession.hpp"
+#include "game/GameSession.hpp"
 #include "Localization.hpp"
 
 #include "imgui.h"

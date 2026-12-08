@@ -3,10 +3,10 @@
 #include <cstddef>
 
 #include "Config.hpp"
-#include "EnemySystems.hpp"
-#include "Map.hpp"
-#include "Registry.hpp"
-#include "WaveSystem.hpp"
+#include "ecs/Registry.hpp"
+#include "game/EnemySystems.hpp"
+#include "game/Map.hpp"
+#include "game/WaveSystem.hpp"
 
 namespace game {
 
