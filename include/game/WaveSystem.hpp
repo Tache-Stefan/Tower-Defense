@@ -2,11 +2,11 @@
 
 #include <cstddef>
 
-#include "Components.hpp"
 #include "Config.hpp"
-#include "EnemySystems.hpp"
-#include "Map.hpp"
-#include "Registry.hpp"
+#include "ecs/Components.hpp"
+#include "ecs/Registry.hpp"
+#include "game/EnemySystems.hpp"
+#include "game/Map.hpp"
 
 namespace game {
 

@@ -3,9 +3,9 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "Components.hpp"
-#include "SparseSet.hpp"
-#include "Vector.hpp"
+#include "core/SparseSet.hpp"
+#include "core/Vector.hpp"
+#include "ecs/Components.hpp"
 
 namespace ecs {
 

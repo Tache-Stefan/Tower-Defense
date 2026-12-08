@@ -1,5 +1,5 @@
-#include "GameSession.hpp"
-#include "WaveSystem.hpp"
+#include "game/GameSession.hpp"
+#include "game/WaveSystem.hpp"
 
 #include <cassert>
 #include <iostream>

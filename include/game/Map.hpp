@@ -6,7 +6,7 @@
 #include <cstdint>
 
 #include "Config.hpp"
-#include "Vector.hpp"
+#include "core/Vector.hpp"
 
 namespace game {
 

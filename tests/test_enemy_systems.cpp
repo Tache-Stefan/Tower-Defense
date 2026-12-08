@@ -1,5 +1,5 @@
-#include "EnemySystems.hpp"
-#include "GameSession.hpp"
+#include "game/EnemySystems.hpp"
+#include "game/GameSession.hpp"
 
 #include <cassert>
 #include <cmath>

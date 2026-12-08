@@ -3,10 +3,10 @@
 #include <cmath>
 #include <cstddef>
 
-#include "Components.hpp"
 #include "Config.hpp"
-#include "Map.hpp"
-#include "Registry.hpp"
+#include "ecs/Components.hpp"
+#include "ecs/Registry.hpp"
+#include "game/Map.hpp"
 
 namespace game {
 

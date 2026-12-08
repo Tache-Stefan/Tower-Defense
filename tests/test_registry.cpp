@@ -1,4 +1,4 @@
-#include "Registry.hpp"
+#include "ecs/Registry.hpp"
 
 #include <cassert>
 #include <iostream>
