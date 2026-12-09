@@ -114,7 +114,11 @@ void App::render_frame() {
         );
         game::GridCoord hovered;
         const bool has_hovered = get_hovered_tile(session.map, hovered);
-        world_renderer.draw_world(session, has_hovered ? &hovered : nullptr);
+        world_renderer.draw_world(
+            session,
+            has_hovered ? &hovered : nullptr,
+            has_selected_tile ? &selected_tile : nullptr
+        );
     }
 
     rlImGuiBegin();

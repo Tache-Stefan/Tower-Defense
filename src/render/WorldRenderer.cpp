@@ -7,6 +7,7 @@
 #include "ecs/Components.hpp"
 #include "ecs/Registry.hpp"
 #include "game/EnemySystems.hpp"
+#include "game/TowerSystems.hpp"
 #include "raylib.h"
 
 namespace render {
@@ -48,9 +49,12 @@ void WorldRenderer::clear_background() const {
 }
 
 void WorldRenderer::draw_world(const game::GameSession& session,
-                               const game::GridCoord* hovered_tile) const {
+                               const game::GridCoord* hovered_tile,
+                               const game::GridCoord* selected_tile) const {
     draw_map(session.map, hovered_tile);
+    draw_towers(session, selected_tile);
     draw_enemies(session);
+    draw_projectiles(session);
 }
 
 void WorldRenderer::draw_map(const game::Map& map,
@@ -117,6 +121,85 @@ void WorldRenderer::draw_map(const game::Map& map,
     }
 }
 
+void WorldRenderer::draw_towers(const game::GameSession& session,
+                                const game::GridCoord* selected_tile) const {
+    const ecs::Registry& reg = session.registry;
+    const game::Map& map = session.map;
+    const float ts = map.tile_size;
+
+    // 1. Draw selected tile border & range circle (if a tower is selected)
+    if (selected_tile != nullptr && map.in_bounds(selected_tile->col, selected_tile->row)) {
+        const Rectangle sel_rect = tile_rect(map, selected_tile->col, selected_tile->row);
+        DrawRectangleLinesEx(sel_rect, 2.5f, to_raylib(config::colors::TOWER_RANGE_BORDER));
+
+        const ecs::Entity sel_entity = session.tower_at(selected_tile->col, selected_tile->row);
+        if (sel_entity != ecs::INVALID_ENTITY) {
+            const ecs::Tower* sel_tower = reg.towers.try_get(sel_entity);
+            const ecs::Position* sel_pos = reg.positions.try_get(sel_entity);
+            if (sel_tower != nullptr && sel_pos != nullptr) {
+                const game::Vec2 screen = map.grid_to_screen(sel_pos->x, sel_pos->y);
+                const float range_px = sel_tower->range * ts;
+                DrawCircleV(Vector2{screen.x, screen.y}, range_px, to_raylib(config::colors::TOWER_RANGE_FILL));
+                DrawCircleLines(static_cast<int>(screen.x), static_cast<int>(screen.y), range_px,
+                                to_raylib(config::colors::TOWER_RANGE_BORDER));
+            }
+        }
+    }
+
+    // 2. Draw tower bodies & level pips
+    const Color outline = to_raylib(config::colors::TOWER_OUTLINE);
+    for (size_t i = 0; i < reg.towers.size(); ++i) {
+        const ecs::Entity entity = reg.towers.entity_at(i);
+        const ecs::Tower& tower = reg.towers.component_at(i);
+        const ecs::Position* pos = reg.positions.try_get(entity);
+        if (pos == nullptr) continue;
+
+        const game::Vec2 screen = map.grid_to_screen(pos->x, pos->y);
+        const Vector2 center{screen.x, screen.y};
+        const config::TowerArchetype& stats = game::tower_archetype(tower.type);
+        const Color fill = to_raylib(stats.color);
+
+        switch (tower.type) {
+            case ecs::TowerType::Basic: {
+                const float half = ts * 0.30f;
+                const Rectangle base{screen.x - half, screen.y - half, half * 2.0f, half * 2.0f};
+                DrawRectangleRec(base, fill);
+                DrawRectangleLinesEx(base, 2.0f, outline);
+                DrawCircleV(center, ts * 0.14f, outline);
+                break;
+            }
+            case ecs::TowerType::Slow: {
+                const float radius = ts * 0.34f;
+                DrawPoly(center, 6, radius, 0.0f, fill);
+                DrawPolyLinesEx(center, 6, radius, 0.0f, 2.0f, outline);
+                DrawCircleLines(static_cast<int>(screen.x), static_cast<int>(screen.y),
+                                ts * 0.16f, outline);
+                break;
+            }
+            case ecs::TowerType::Bomb: {
+                const float radius = ts * 0.34f;
+                DrawPoly(center, 8, radius, 22.5f, fill);
+                DrawPolyLinesEx(center, 8, radius, 22.5f, 2.0f, outline);
+                DrawCircleV(center, ts * 0.16f, outline);
+                break;
+            }
+        }
+
+        // Level pips along bottom of tile
+        if (tower.level > 0) {
+            const float pip_r = std::max(2.0f, ts * 0.055f);
+            const float pip_spacing = pip_r * 3.0f;
+            const float start_x = screen.x - static_cast<float>(tower.level - 1) * pip_spacing * 0.5f;
+            const float pip_y = screen.y + ts * 0.38f;
+            for (int lvl = 0; lvl < tower.level; ++lvl) {
+                const float px = start_x + static_cast<float>(lvl) * pip_spacing;
+                DrawCircleV(Vector2{px, pip_y}, pip_r, WHITE);
+                DrawCircleLines(static_cast<int>(px), static_cast<int>(pip_y), pip_r, outline);
+            }
+        }
+    }
+}
+
 void WorldRenderer::draw_enemies(const game::GameSession& session) const {
     const ecs::Registry& reg = session.registry;
     const game::Map& map = session.map;
@@ -133,8 +216,10 @@ void WorldRenderer::draw_enemies(const game::GameSession& session) const {
         const float radius = stats.radius * ts;
 
         DrawCircleV(Vector2{screen.x, screen.y}, radius, to_raylib(stats.color));
-        DrawCircleLines(static_cast<int>(screen.x), static_cast<int>(screen.y), radius,
-                        to_raylib(config::colors::ENEMY_OUTLINE));
+        const Color enemy_outline = to_raylib(
+            enemy.slow_timer > 0.0f ? config::colors::TOWER_SLOW : config::colors::ENEMY_OUTLINE
+        );
+        DrawCircleLines(static_cast<int>(screen.x), static_cast<int>(screen.y), radius, enemy_outline);
 
         if (const ecs::Health* health = reg.healths.try_get(entity); health != nullptr && health->max_hp > 0) {
             const float ratio = std::clamp(
@@ -150,6 +235,29 @@ void WorldRenderer::draw_enemies(const game::GameSession& session) const {
             DrawRectangleRec(Rectangle{bar_x, bar_y, bar_w, bar_h}, to_raylib(config::colors::HP_BAR_BG));
             DrawRectangleRec(Rectangle{bar_x, bar_y, bar_w * ratio, bar_h}, to_raylib(config::colors::HP_BAR_FILL));
         }
+    }
+}
+
+void WorldRenderer::draw_projectiles(const game::GameSession& session) const {
+    const ecs::Registry& reg = session.registry;
+    const game::Map& map = session.map;
+    const float ts = map.tile_size;
+    const Color outline = to_raylib(config::colors::TOWER_OUTLINE);
+
+    for (size_t i = 0; i < reg.projectiles.size(); ++i) {
+        const ecs::Entity entity = reg.projectiles.entity_at(i);
+        const ecs::Projectile& proj = reg.projectiles.component_at(i);
+        const ecs::Position* pos = reg.positions.try_get(entity);
+        if (pos == nullptr) continue;
+
+        const game::Vec2 screen = map.grid_to_screen(pos->x, pos->y);
+        const bool is_bomb = (proj.source_type == ecs::TowerType::Bomb);
+        const float radius = std::max(3.0f, ts * (is_bomb ? 0.13f : 0.08f));
+        const Color fill = to_raylib(is_bomb ? config::colors::PROJECTILE_BOMB
+                                             : config::colors::PROJECTILE_BASIC);
+
+        DrawCircleV(Vector2{screen.x, screen.y}, radius, fill);
+        DrawCircleLines(static_cast<int>(screen.x), static_cast<int>(screen.y), radius, outline);
     }
 }
 
