@@ -51,12 +51,56 @@ void App::shutdown() {
 void App::update(const float frame_dt) {
     if (state != AppState::Playing) return;
 
+    session.map.fit_to_viewport(
+        static_cast<float>(GetScreenWidth()),
+        static_cast<float>(GetScreenHeight())
+    );
+    handle_world_input();
+
     session.update(frame_dt);
     if (session.is_game_over()) {
+        clear_selection();
         state = AppState::GameOver;
     } else if (session.is_victory()) {
+        clear_selection();
         state = AppState::Victory;
     }
+}
+
+void App::handle_world_input() {
+    if (IsKeyPressed(KEY_ESCAPE)) {
+        clear_selection();
+        return;
+    }
+
+    if (ImGui::GetIO().WantCaptureMouse) {
+        return;
+    }
+
+    if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) {
+        clear_selection();
+        return;
+    }
+
+    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        const Vector2 mouse = GetMousePosition();
+        game::GridCoord clicked;
+        if (session.map.screen_to_grid(mouse.x, mouse.y, clicked)) {
+            const game::TileType type = session.map.tile_at(clicked.col, clicked.row);
+            if (type == game::TileType::Buildable || type == game::TileType::Occupied) {
+                selected_tile = clicked;
+                has_selected_tile = true;
+            } else {
+                clear_selection();
+            }
+        } else {
+            clear_selection();
+        }
+    }
+}
+
+void App::clear_selection() noexcept {
+    has_selected_tile = false;
 }
 
 void App::render_frame() {
@@ -70,7 +114,11 @@ void App::render_frame() {
         );
         game::GridCoord hovered;
         const bool has_hovered = get_hovered_tile(session.map, hovered);
-        world_renderer.draw_world(session, has_hovered ? &hovered : nullptr);
+        world_renderer.draw_world(
+            session,
+            has_hovered ? &hovered : nullptr,
+            has_selected_tile ? &selected_tile : nullptr
+        );
     }
 
     rlImGuiBegin();
@@ -86,9 +134,11 @@ void App::render_ui() {
             switch (ui_renderer.draw_main_menu(language)) {
                 case render::MainMenuAction::Play:
                     session.reset();
+                    clear_selection();
                     state = AppState::Playing;
                     break;
                 case render::MainMenuAction::Benchmark:
+                    clear_selection();
                     state = AppState::Benchmark;
                     break;
                 case render::MainMenuAction::Quit:
@@ -102,6 +152,7 @@ void App::render_ui() {
         case AppState::Playing:
             switch (ui_renderer.draw_playing_top_bar(language, session)) {
                 case render::TopBarAction::BackToMenu:
+                    clear_selection();
                     state = AppState::MainMenu;
                     break;
                 case render::TopBarAction::StartWave:
@@ -112,6 +163,11 @@ void App::render_ui() {
                     break;
                 case render::TopBarAction::None:
                     break;
+            }
+            if (has_selected_tile) {
+                handle_tile_panel_action(
+                    ui_renderer.draw_tile_panel(language, session, selected_tile)
+                );
             }
             break;
 
@@ -150,13 +206,53 @@ void App::render_ui() {
     }
 }
 
+void App::handle_tile_panel_action(const render::TilePanelAction action) {
+    if (!has_selected_tile) return;
+
+    switch (action) {
+        case render::TilePanelAction::BuildBasic:
+            if (session.build_tower(selected_tile.col, selected_tile.row, ecs::TowerType::Basic) != ecs::INVALID_ENTITY) {
+                clear_selection();
+            }
+            break;
+        case render::TilePanelAction::BuildSlow:
+            if (session.build_tower(selected_tile.col, selected_tile.row, ecs::TowerType::Slow) != ecs::INVALID_ENTITY) {
+                clear_selection();
+            }
+            break;
+        case render::TilePanelAction::BuildBomb:
+            if (session.build_tower(selected_tile.col, selected_tile.row, ecs::TowerType::Bomb) != ecs::INVALID_ENTITY) {
+                clear_selection();
+            }
+            break;
+        case render::TilePanelAction::Upgrade:
+            session.upgrade_tower(session.tower_at(selected_tile.col, selected_tile.row));
+            break;
+        case render::TilePanelAction::Sell:
+            if (session.sell_tower(session.tower_at(selected_tile.col, selected_tile.row))) {
+                clear_selection();
+            }
+            break;
+        case render::TilePanelAction::CycleTargeting:
+            session.cycle_tower_targeting(session.tower_at(selected_tile.col, selected_tile.row));
+            break;
+        case render::TilePanelAction::Close:
+            clear_selection();
+            break;
+        case render::TilePanelAction::None:
+            break;
+    }
+}
+
 void App::handle_modal_action(const render::ModalAction action) {
     switch (action) {
         case render::ModalAction::Restart:
             session.reset();
+            clear_selection();
             state = AppState::Playing;
             break;
         case render::ModalAction::BackToMenu:
+            clear_selection();
             state = AppState::MainMenu;
             break;
         case render::ModalAction::None:

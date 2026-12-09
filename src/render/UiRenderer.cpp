@@ -1,9 +1,11 @@
 #include "render/UiRenderer.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdio>
 
 #include "Config.hpp"
+#include "game/TowerSystems.hpp"
 #include "imgui.h"
 #include "raylib.h"
 
@@ -44,6 +46,24 @@ void draw_language_selector(loc::Language& language) {
         ImGui::EndCombo();
     }
     ImGui::TextDisabled("%s", label);
+}
+
+loc::TextId tower_name_id(const ecs::TowerType type) noexcept {
+    switch (type) {
+        case ecs::TowerType::Basic: return loc::TextId::TowerBasic;
+        case ecs::TowerType::Slow:  return loc::TextId::TowerSlow;
+        case ecs::TowerType::Bomb:  return loc::TextId::TowerBomb;
+    }
+    return loc::TextId::TowerBasic;
+}
+
+loc::TextId targeting_name_id(const ecs::TargetingPriority priority) noexcept {
+    switch (priority) {
+        case ecs::TargetingPriority::First:     return loc::TextId::TargetFirst;
+        case ecs::TargetingPriority::Closest:   return loc::TextId::TargetClosest;
+        case ecs::TargetingPriority::Strongest: return loc::TextId::TargetStrongest;
+    }
+    return loc::TextId::TargetFirst;
 }
 
 }
@@ -163,6 +183,155 @@ TopBarAction UiRenderer::draw_playing_top_bar(const loc::Language language,
                   session.is_fast_forward() ? "2x" : "1x");
     if (ImGui::Button(speed_buf)) {
         action = TopBarAction::ToggleSpeed;
+    }
+
+    ImGui::End();
+    return action;
+}
+
+TilePanelAction UiRenderer::draw_tile_panel(const loc::Language language,
+                                            const game::GameSession& session,
+                                            const game::GridCoord tile) const {
+    if (!session.map.in_bounds(tile.col, tile.row)) {
+        return TilePanelAction::Close;
+    }
+
+    const game::TileType tile_type = session.map.tile_at(tile.col, tile.row);
+    if (tile_type != game::TileType::Buildable && tile_type != game::TileType::Occupied) {
+        return TilePanelAction::Close;
+    }
+
+    ecs::Entity tower_entity = ecs::INVALID_ENTITY;
+    if (tile_type == game::TileType::Occupied) {
+        tower_entity = session.tower_at(tile.col, tile.row);
+    }
+    
+    const ecs::Tower* tower = nullptr;
+    if (tower_entity != ecs::INVALID_ENTITY) {
+        tower = session.registry.towers.try_get(tower_entity);
+    }
+    
+    if (tile_type == game::TileType::Occupied && tower == nullptr) {
+        return TilePanelAction::Close;
+    }
+
+    const float screen_w = static_cast<float>(GetScreenWidth());
+    const float screen_h = static_cast<float>(GetScreenHeight());
+    const float panel_w = config::ui::TILE_PANEL_WIDTH;
+    const float estimated_h = (tile_type == game::TileType::Buildable) ? 210.0f : 270.0f;
+
+    const game::Vec2 center = session.map.tile_center(tile.col, tile.row);
+    float pos_x = center.x + session.map.tile_size * 0.5f + config::ui::TILE_PANEL_OFFSET;
+    if (pos_x + panel_w > screen_w - 8.0f) {
+        pos_x = center.x - session.map.tile_size * 0.5f - config::ui::TILE_PANEL_OFFSET - panel_w;
+    }
+    pos_x = std::clamp(pos_x, 8.0f, std::max(8.0f, screen_w - panel_w - 8.0f));
+
+    float pos_y = center.y - estimated_h * 0.5f;
+    const float min_y = config::TOP_BAR_HEIGHT + 8.0f;
+    const float max_y = std::max(min_y, screen_h - estimated_h - 8.0f);
+    pos_y = std::clamp(pos_y, min_y, max_y);
+
+    ImGui::SetNextWindowPos(ImVec2(pos_x, pos_y), ImGuiCond_Always);
+    ImGui::SetNextWindowSize(ImVec2(panel_w, 0.0f), ImGuiCond_Always);
+
+    const ImGuiWindowFlags flags =
+        ImGuiWindowFlags_AlwaysAutoResize |
+        ImGuiWindowFlags_NoResize |
+        ImGuiWindowFlags_NoMove |
+        ImGuiWindowFlags_NoCollapse |
+        ImGuiWindowFlags_NoTitleBar;
+
+    TilePanelAction action = TilePanelAction::None;
+    ImGui::Begin("##TilePanel", nullptr, flags);
+
+    if (tile_type == game::TileType::Buildable) {
+        ImGui::TextUnformatted(loc::text(language, loc::TextId::BuildTowerTitle));
+        ImGui::Separator();
+        ImGui::Spacing();
+
+        struct BuildOption {
+            ecs::TowerType type;
+            TilePanelAction action;
+            const char* id;
+        };
+        constexpr BuildOption options[] = {
+            {ecs::TowerType::Basic, TilePanelAction::BuildBasic, "BuildBasic"},
+            {ecs::TowerType::Slow,  TilePanelAction::BuildSlow,  "BuildSlow"},
+            {ecs::TowerType::Bomb,  TilePanelAction::BuildBomb,  "BuildBomb"}
+        };
+
+        for (const BuildOption& opt : options) {
+            const config::TowerArchetype& stats = game::tower_archetype(opt.type);
+            const bool affordable = session.gold >= stats.cost;
+            char label[96];
+            std::snprintf(label, sizeof(label), "%s (%d)###%s",
+                          loc::text(language, tower_name_id(opt.type)),
+                          stats.cost,
+                          opt.id);
+
+            ImGui::BeginDisabled(!affordable);
+            if (ImGui::Button(label, ImVec2(-1.0f, 0.0f))) {
+                action = opt.action;
+            }
+            ImGui::EndDisabled();
+        }
+    } else {
+        ImGui::TextUnformatted(loc::text(language, tower_name_id(tower->type)));
+        ImGui::SameLine();
+        ImGui::TextDisabled("(%s %d/%d)",
+                            loc::text(language, loc::TextId::TowerLevel),
+                            tower->level,
+                            config::towers::MAX_LEVEL);
+        ImGui::Separator();
+
+        if (tower->damage > 0) {
+            ImGui::Text("%s: %d", loc::text(language, loc::TextId::TowerDamage), tower->damage);
+        }
+        ImGui::Text("%s: %.1f", loc::text(language, loc::TextId::TowerRange), tower->range);
+        ImGui::Text("%s: %.2f/s", loc::text(language, loc::TextId::TowerFireRate), tower->fire_rate);
+
+        ImGui::Spacing();
+
+        char target_buf[96];
+        std::snprintf(target_buf, sizeof(target_buf), "%s: %s###CycleTarget",
+                      loc::text(language, loc::TextId::TowerTargeting),
+                      loc::text(language, targeting_name_id(tower->targeting)));
+        if (ImGui::Button(target_buf, ImVec2(-1.0f, 0.0f))) {
+            action = TilePanelAction::CycleTargeting;
+        }
+
+        const bool can_upgrade = game::can_upgrade_tower(*tower);
+        const int upgrade_cost = game::tower_upgrade_cost(*tower);
+        char upgrade_buf[96];
+        if (can_upgrade) {
+            std::snprintf(upgrade_buf, sizeof(upgrade_buf), "%s (%d)###UpgradeTower",
+                          loc::text(language, loc::TextId::Upgrade),
+                          upgrade_cost);
+        } else {
+            std::snprintf(upgrade_buf, sizeof(upgrade_buf), "%s (%s)###UpgradeTower",
+                          loc::text(language, loc::TextId::Upgrade),
+                          loc::text(language, loc::TextId::TowerMaxLevel));
+        }
+        ImGui::BeginDisabled(!can_upgrade || session.gold < upgrade_cost);
+        if (ImGui::Button(upgrade_buf, ImVec2(-1.0f, 0.0f))) {
+            action = TilePanelAction::Upgrade;
+        }
+        ImGui::EndDisabled();
+
+        const int refund = game::tower_sell_refund(*tower);
+        char sell_buf[96];
+        std::snprintf(sell_buf, sizeof(sell_buf), "%s (+%d)###SellTower",
+                      loc::text(language, loc::TextId::Sell),
+                      refund);
+        if (ImGui::Button(sell_buf, ImVec2(-1.0f, 0.0f))) {
+            action = TilePanelAction::Sell;
+        }
+    }
+
+    ImGui::Spacing();
+    if (ImGui::Button(loc::text(language, loc::TextId::Close), ImVec2(-1.0f, 0.0f))) {
+        action = TilePanelAction::Close;
     }
 
     ImGui::End();

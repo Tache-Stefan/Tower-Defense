@@ -6,6 +6,7 @@
 #include "ecs/Registry.hpp"
 #include "game/EnemySystems.hpp"
 #include "game/Map.hpp"
+#include "game/TowerSystems.hpp"
 #include "game/WaveSystem.hpp"
 
 namespace game {
@@ -84,6 +85,8 @@ namespace game {
             wave_spawn_system(wave_spawner, registry, map, dt);
             enemy_status_system(registry, dt);
             enemy_movement_system(registry, map, dt);
+            tower_attack_system(registry, dt);
+            projectile_system(registry, dt);
             const EnemyCleanupResult cleanup = enemy_cleanup_system(registry);
             add_gold(cleanup.gold_earned);
             damage_base(cleanup.base_damage);
@@ -109,6 +112,75 @@ namespace game {
         bool spend_gold(const int amount) noexcept {
             if (amount < 0 || gold < amount) return false;
             gold -= amount;
+            return true;
+        }
+
+        ecs::Entity tower_at(const int col, const int row) const noexcept {
+            return find_tower_at(registry, col, row);
+        }
+
+        ecs::Entity build_tower(const int col, const int row, const ecs::TowerType type) {
+            if (is_game_over() || is_victory()) return ecs::INVALID_ENTITY;
+            if (!map.can_build(col, row)) return ecs::INVALID_ENTITY;
+
+            const config::TowerArchetype& stats = tower_archetype(type);
+            if (!spend_gold(stats.cost)) return ecs::INVALID_ENTITY;
+
+            map.set_tile(col, row, TileType::Occupied);
+            const Vec2 pos = map.tile_center_grid(col, row);
+            const ecs::Entity entity = registry.create_entity();
+            registry.positions.insert(entity, ecs::Position{pos.x, pos.y});
+            registry.towers.insert(entity, ecs::Tower{
+                type,
+                col,
+                row,
+                1,
+                stats.cost,
+                stats.damage,
+                stats.range,
+                stats.fire_rate,
+                0.0f,
+                ecs::TargetingPriority::First,
+                0.0f
+            });
+            return entity;
+        }
+
+        bool upgrade_tower(const ecs::Entity entity) noexcept {
+            if (is_game_over() || is_victory()) return false;
+            ecs::Tower* tower = registry.towers.try_get(entity);
+            if (tower == nullptr || !can_upgrade_tower(*tower)) return false;
+
+            const int cost = tower_upgrade_cost(*tower);
+            if (!spend_gold(cost)) return false;
+
+            const config::TowerArchetype& stats = tower_archetype(tower->type);
+            ++tower->level;
+            tower->total_invested += cost;
+            tower->damage += stats.damage_per_level;
+            tower->range += stats.range_per_level;
+            tower->fire_rate += stats.fire_rate_per_level;
+            return true;
+        }
+
+        bool sell_tower(const ecs::Entity entity) noexcept {
+            const ecs::Tower* tower = registry.towers.try_get(entity);
+            if (tower == nullptr) return false;
+
+            const int col = tower->grid_col;
+            const int row = tower->grid_row;
+            const int refund = tower_sell_refund(*tower);
+
+            add_gold(refund);
+            map.set_tile(col, row, TileType::Buildable);
+            registry.destroy_entity(entity);
+            return true;
+        }
+
+        bool cycle_tower_targeting(const ecs::Entity entity) noexcept {
+            ecs::Tower* tower = registry.towers.try_get(entity);
+            if (tower == nullptr) return false;
+            tower->targeting = next_targeting_priority(tower->targeting);
             return true;
         }
 

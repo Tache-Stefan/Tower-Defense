@@ -30,6 +30,22 @@ namespace loc {
         HudWave,
         StartWave,
         HudSpeed,
+        BuildTowerTitle,
+        TowerBasic,
+        TowerSlow,
+        TowerBomb,
+        TowerLevel,
+        TowerMaxLevel,
+        TowerDamage,
+        TowerRange,
+        TowerFireRate,
+        TowerTargeting,
+        TargetFirst,
+        TargetClosest,
+        TargetStrongest,
+        Upgrade,
+        Sell,
+        Close,
         Count
     };
 
@@ -62,7 +78,23 @@ namespace loc {
             "Gold",
             "Wave",
             "Start Wave",
-            "Speed"
+            "Speed",
+            "Build Tower",
+            "Basic Tower",
+            "Slow Tower",
+            "Bomb Tower",
+            "Level",
+            "MAX",
+            "Damage",
+            "Range",
+            "Rate",
+            "Target",
+            "First",
+            "Closest",
+            "Strongest",
+            "Upgrade",
+            "Sell",
+            "Close"
         },
         // Romanian
         {
@@ -83,7 +115,23 @@ namespace loc {
             "Aur",
             "Val",
             "Începe Valul",
-            "Viteză"
+            "Viteză",
+            "Construiește Turn",
+            "Turn de Bază",
+            "Turn de Încetinire",
+            "Turn cu Bombe",
+            "Nivel",
+            "MAX",
+            "Daune",
+            "Rază",
+            "Rată",
+            "Țintă",
+            "Primul",
+            "Apropiat",
+            "Puternic",
+            "Îmbunătățește",
+            "Vinde",
+            "Închide"
         },
         // Japanese (with Kanji)
         {
@@ -104,7 +152,23 @@ namespace loc {
             "資金",
             "波",
             "波開始",
-            "速度"
+            "速度",
+            "塔を建設",
+            "基本塔",
+            "減速塔",
+            "爆弾塔",
+            "段階",
+            "最大",
+            "攻撃力",
+            "射程",
+            "攻撃速度",
+            "標的",
+            "先頭",
+            "最近",
+            "最強",
+            "強化",
+            "売却",
+            "閉じる"
         }
     };
 
