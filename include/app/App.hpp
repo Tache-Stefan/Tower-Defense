@@ -21,6 +21,8 @@ namespace app {
         game::GameSession session;
         render::WorldRenderer world_renderer;
         render::UiRenderer ui_renderer;
+        bool has_selected_tile = false;
+        game::GridCoord selected_tile = {0, 0};
         bool should_quit = false;
 
         void run();
@@ -28,8 +30,11 @@ namespace app {
         void init();
         void shutdown();
         void update(float frame_dt);
+        void handle_world_input();
+        void clear_selection() noexcept;
         void render_frame();
         void render_ui();
+        void handle_tile_panel_action(render::TilePanelAction action);
         void handle_modal_action(render::ModalAction action);
     };
 

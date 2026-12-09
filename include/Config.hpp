@@ -31,6 +31,8 @@ namespace config {
         inline constexpr float MODAL_HEIGHT = 220.0f;
         inline constexpr float MENU_BUTTON_HEIGHT = 40.0f;
         inline constexpr float MODAL_BUTTON_HEIGHT = 38.0f;
+        inline constexpr float TILE_PANEL_WIDTH = 240.0f;
+        inline constexpr float TILE_PANEL_OFFSET = 12.0f;
     }
 
     // Map
