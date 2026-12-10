@@ -66,6 +66,30 @@ loc::TextId targeting_name_id(const ecs::TargetingPriority priority) noexcept {
     return loc::TextId::TargetFirst;
 }
 
+loc::TextId enemy_name_id(const ecs::EnemyType type) noexcept {
+    switch (type) {
+        case ecs::EnemyType::Basic: return loc::TextId::EnemyBasic;
+        case ecs::EnemyType::Fast:  return loc::TextId::EnemyFast;
+        case ecs::EnemyType::Heavy: return loc::TextId::EnemyHeavy;
+    }
+    return loc::TextId::EnemyBasic;
+}
+
+void draw_clamped_int_input(const char* label, const char* id, int& value) {
+    char buf[96];
+    std::snprintf(buf, sizeof(buf), "%s###%s", label, id);
+    ImGui::InputInt(buf, &value);
+    if (value < 1) {
+        value = 1;
+    }
+}
+
+bool draw_full_width_button(const char* label, const char* id) {
+    char buf[96];
+    std::snprintf(buf, sizeof(buf), "%s###%s", label, id);
+    return ImGui::Button(buf, ImVec2(-1.0f, 0.0f));
+}
+
 }
 
 void UiRenderer::load_fonts() const {
@@ -333,6 +357,102 @@ TilePanelAction UiRenderer::draw_tile_panel(const loc::Language language,
     if (ImGui::Button(loc::text(language, loc::TextId::Close), ImVec2(-1.0f, 0.0f))) {
         action = TilePanelAction::Close;
     }
+
+    ImGui::End();
+    return action;
+}
+
+DebugOverlayAction UiRenderer::draw_debug_overlay(const loc::Language language,
+                                                  const game::GameSession& session,
+                                                  DebugOverlayState& state,
+                                                  bool& is_open) const {
+    DebugOverlayAction action;
+
+    ImGui::SetNextWindowPos(ImVec2(16.0f, config::TOP_BAR_HEIGHT + 12.0f), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize(ImVec2(320.0f, 0.0f), ImGuiCond_FirstUseEver);
+
+    char title_buf[96];
+    std::snprintf(title_buf, sizeof(title_buf), "%s###DebugOverlay",
+                  loc::text(language, loc::TextId::DebugOverlayTitle));
+
+    if (!ImGui::Begin(title_buf, &is_open, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::End();
+        return action;
+    }
+
+    // Enemy Spawner
+    ImGui::TextUnformatted(loc::text(language, loc::TextId::DebugEnemySpawner));
+    ImGui::Separator();
+
+    constexpr ecs::EnemyType enemy_types[] = {
+        ecs::EnemyType::Basic,
+        ecs::EnemyType::Fast,
+        ecs::EnemyType::Heavy
+    };
+
+    char type_label[96];
+    std::snprintf(type_label, sizeof(type_label), "%s###DebugEnemyType",
+                  loc::text(language, loc::TextId::DebugEnemyType));
+    if (ImGui::BeginCombo(type_label, loc::text(language, enemy_name_id(state.enemy_type)))) {
+        for (const ecs::EnemyType candidate : enemy_types) {
+            const bool selected = (candidate == state.enemy_type);
+            if (ImGui::Selectable(loc::text(language, enemy_name_id(candidate)), selected)) {
+                state.enemy_type = candidate;
+            }
+            if (selected) {
+                ImGui::SetItemDefaultFocus();
+            }
+        }
+        ImGui::EndCombo();
+    }
+
+    draw_clamped_int_input(loc::text(language, loc::TextId::DebugCount), "DebugSpawnCount", state.spawn_count);
+
+    if (draw_full_width_button(loc::text(language, loc::TextId::DebugSpawn), "DebugSpawnBtn")) {
+        action.type = DebugOverlayActionType::SpawnEnemies;
+        action.enemy_type = state.enemy_type;
+        action.amount = state.spawn_count;
+    }
+
+    ImGui::Spacing();
+
+    // Economy & Player HP
+    ImGui::TextUnformatted(loc::text(language, loc::TextId::DebugEconomyAndHp));
+    ImGui::Separator();
+
+    draw_clamped_int_input(loc::text(language, loc::TextId::DebugGoldAmount), "DebugGoldInput", state.gold_amount);
+    if (draw_full_width_button(loc::text(language, loc::TextId::DebugAddGold), "DebugAddGoldBtn")) {
+        action.type = DebugOverlayActionType::AddGold;
+        action.amount = state.gold_amount;
+    }
+
+    ImGui::Spacing();
+
+    draw_clamped_int_input(loc::text(language, loc::TextId::DebugHpAmount), "DebugHpInput", state.hp_amount);
+    if (draw_full_width_button(loc::text(language, loc::TextId::DebugAddHp), "DebugAddHpBtn")) {
+        action.type = DebugOverlayActionType::AddHp;
+        action.amount = state.hp_amount;
+    }
+
+    ImGui::Spacing();
+
+    // Wave & Board Controls
+    ImGui::TextUnformatted(loc::text(language, loc::TextId::DebugWaveControls));
+    ImGui::Separator();
+
+    const bool can_trigger_wave = !session.is_game_over() && session.current_wave < session.total_waves;
+    ImGui::BeginDisabled(!can_trigger_wave);
+    if (draw_full_width_button(loc::text(language, loc::TextId::DebugNextWave), "DebugNextWaveBtn")) {
+        action.type = DebugOverlayActionType::TriggerNextWave;
+    }
+    ImGui::EndDisabled();
+
+    const bool has_enemies = !session.registry.enemies.empty() || !session.debug_spawn_queue.empty();
+    ImGui::BeginDisabled(!has_enemies);
+    if (draw_full_width_button(loc::text(language, loc::TextId::DebugClearEnemies), "DebugClearEnemiesBtn")) {
+        action.type = DebugOverlayActionType::ClearAllEnemies;
+    }
+    ImGui::EndDisabled();
 
     ImGui::End();
     return action;

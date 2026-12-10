@@ -3,6 +3,7 @@
 #include <cstddef>
 
 #include "Config.hpp"
+#include "core/Vector.hpp"
 #include "ecs/Registry.hpp"
 #include "game/EnemySystems.hpp"
 #include "game/Map.hpp"
@@ -10,6 +11,66 @@
 #include "game/WaveSystem.hpp"
 
 namespace game {
+
+    struct DebugSpawnBatch {
+        ecs::EnemyType type = ecs::EnemyType::Basic;
+        int remaining = 0;
+    };
+
+    struct DebugSpawnQueue {
+        static constexpr float DEFAULT_INTERVAL = 0.35f;
+
+        my_std::Vector<DebugSpawnBatch> batches;
+        size_t front_index = 0;
+        float timer = 0.0f;
+
+        void enqueue(const ecs::EnemyType type, const int count) {
+            if (count <= 0) return;
+            batches.push_back(DebugSpawnBatch{type, count});
+        }
+
+        void clear() noexcept {
+            batches.clear();
+            front_index = 0;
+            timer = 0.0f;
+        }
+
+        bool empty() const noexcept {
+            return front_index >= batches.size();
+        }
+    };
+
+    inline size_t debug_spawn_system(DebugSpawnQueue& queue, ecs::Registry& registry,
+                                     const Map& map, const float dt) {
+        if (queue.empty() || dt < 0.0f) return 0;
+
+        queue.timer -= dt;
+        size_t spawned = 0;
+
+        while (!queue.empty() && queue.timer <= 0.0f) {
+            DebugSpawnBatch& batch = queue.batches[queue.front_index];
+            if (batch.remaining <= 0) {
+                ++queue.front_index;
+                continue;
+            }
+
+            if (spawn_enemy(registry, map, batch.type) != ecs::INVALID_ENTITY) {
+                ++spawned;
+            }
+            --batch.remaining;
+            if (batch.remaining <= 0) {
+                ++queue.front_index;
+            }
+
+            queue.timer += DebugSpawnQueue::DEFAULT_INTERVAL;
+        }
+
+        if (queue.empty()) {
+            queue.clear();
+        }
+
+        return spawned;
+    }
 
     struct GameSession {
         static constexpr int STARTING_BASE_HP = config::STARTING_BASE_HP;
@@ -19,6 +80,7 @@ namespace game {
         ecs::Registry registry;
         Map map;
         WaveSpawner wave_spawner;
+        DebugSpawnQueue debug_spawn_queue;
 
         int base_hp = STARTING_BASE_HP;
         int gold = STARTING_GOLD;
@@ -36,6 +98,7 @@ namespace game {
             registry.clear();
             map = Map::create_default();
             wave_spawner.reset();
+            debug_spawn_queue.clear();
             base_hp = STARTING_BASE_HP;
             gold = STARTING_GOLD;
             current_wave = 0;
@@ -83,6 +146,7 @@ namespace game {
 
         void step_simulation(const float dt) {
             wave_spawn_system(wave_spawner, registry, map, dt);
+            debug_spawn_system(debug_spawn_queue, registry, map, dt);
             enemy_status_system(registry, dt);
             enemy_movement_system(registry, map, dt);
             tower_attack_system(registry, dt);
@@ -102,6 +166,11 @@ namespace game {
             if (base_hp < 0) {
                 base_hp = 0;
             }
+        }
+
+        void add_base_hp(const int amount) noexcept {
+            if (amount <= 0) return;
+            base_hp += amount;
         }
 
         void add_gold(const int amount) noexcept {
@@ -184,6 +253,29 @@ namespace game {
             return true;
         }
 
+        void spawn_debug_enemies(const ecs::EnemyType type, const int count) {
+            if (is_game_over() || is_victory() || count <= 0) return;
+            debug_spawn_queue.enqueue(type, count);
+        }
+
+        bool trigger_next_wave() noexcept {
+            if (is_game_over() || current_wave >= total_waves) return false;
+            if (!wave_spawner.start_wave(static_cast<size_t>(current_wave))) return false;
+            ++current_wave;
+            wave_active = true;
+            return true;
+        }
+
+        void clear_all_enemies() noexcept {
+            debug_spawn_queue.clear();
+            for (size_t i = registry.enemies.size(); i > 0; --i) {
+                registry.destroy_entity(registry.enemies.entity_at(i - 1));
+            }
+            if (wave_active && !wave_spawner.active) {
+                wave_active = false;
+            }
+        }
+
         void toggle_fast_forward() noexcept {
             fast_forward = !fast_forward;
         }
@@ -201,7 +293,8 @@ namespace game {
         }
 
         bool is_victory() const noexcept {
-            return !is_game_over() && current_wave >= total_waves && !wave_active && registry.enemies.empty();
+            return !is_game_over() && current_wave >= total_waves && !wave_active &&
+                   registry.enemies.empty() && debug_spawn_queue.empty();
         }
     };
 

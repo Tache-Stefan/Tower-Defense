@@ -142,6 +142,67 @@ void test_fixed_timestep_update() {
     assert(session.update(0.1f) == 0);
 }
 
+void test_debug_session_helpers() {
+    game::GameSession session;
+
+    // add_base_hp ignores non-positive values and adds positive values
+    const int initial_hp = session.base_hp;
+    session.add_base_hp(0);
+    session.add_base_hp(-5);
+    assert(session.base_hp == initial_hp);
+    session.add_base_hp(10);
+    assert(session.base_hp == initial_hp + 10);
+
+    // spawn_debug_enemies enqueues staggered spawns and respects reset/clear
+    session.spawn_debug_enemies(ecs::EnemyType::Fast, 0);
+    assert(session.debug_spawn_queue.empty());
+
+    session.spawn_debug_enemies(ecs::EnemyType::Heavy, 3);
+    assert(!session.debug_spawn_queue.empty());
+
+    // First fixed step spawns the 1st enemy immediately
+    session.update(config::FIXED_DT);
+    assert(session.registry.enemies.size() == 1);
+    assert(session.registry.enemies.component_at(0).type == ecs::EnemyType::Heavy);
+
+    // Advancing across two intervals in frame-sized steps spawns the remaining 2 enemies
+    for (int i = 0; i < 8; ++i) {
+        session.update(0.1f);
+    }
+    assert(session.registry.enemies.size() == 3);
+    assert(session.debug_spawn_queue.empty());
+
+    // clear_all_enemies clears both active enemies and pending DebugSpawnQueue without awarding gold
+    session.spawn_debug_enemies(ecs::EnemyType::Basic, 4);
+    session.update(config::FIXED_DT);
+    assert(session.registry.enemies.size() == 4);
+    assert(!session.debug_spawn_queue.empty());
+
+    const int gold_before_clear = session.gold;
+    const int hp_before_clear = session.base_hp;
+    session.clear_all_enemies();
+    assert(session.registry.enemies.empty());
+    assert(session.debug_spawn_queue.empty());
+    assert(session.gold == gold_before_clear);
+    assert(session.base_hp == hp_before_clear);
+
+    // trigger_next_wave advances even while a wave is already active
+    assert(session.start_next_wave());
+    assert(session.current_wave == 1);
+    assert(session.wave_active);
+    assert(session.trigger_next_wave());
+    assert(session.current_wave == 2);
+    assert(session.wave_active);
+
+    // clear_all_enemies clears wave_active when wave_spawner has finished spawning
+    session.wave_spawner.active = false;
+    session.spawn_debug_enemies(ecs::EnemyType::Basic, 1);
+    session.update(config::FIXED_DT);
+    assert(session.registry.enemies.size() == 1);
+    session.clear_all_enemies();
+    assert(!session.wave_active);
+}
+
 }
 
 int main() {
@@ -150,6 +211,7 @@ int main() {
     test_fast_forward_and_reset();
     test_victory_condition();
     test_fixed_timestep_update();
+    test_debug_session_helpers();
 
     std::cout << "All GameSession tests passed!\n";
     return 0;

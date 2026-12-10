@@ -60,14 +60,20 @@ void App::update(const float frame_dt) {
     session.update(frame_dt);
     if (session.is_game_over()) {
         clear_selection();
+        show_debug_overlay = false;
         state = AppState::GameOver;
     } else if (session.is_victory()) {
         clear_selection();
+        show_debug_overlay = false;
         state = AppState::Victory;
     }
 }
 
 void App::handle_world_input() {
+    if (IsKeyPressed(KEY_F1)) {
+        show_debug_overlay = !show_debug_overlay;
+    }
+
     if (IsKeyPressed(KEY_ESCAPE)) {
         clear_selection();
         return;
@@ -153,6 +159,7 @@ void App::render_ui() {
             switch (ui_renderer.draw_playing_top_bar(language, session)) {
                 case render::TopBarAction::BackToMenu:
                     clear_selection();
+                    show_debug_overlay = false;
                     state = AppState::MainMenu;
                     break;
                 case render::TopBarAction::StartWave:
@@ -167,6 +174,11 @@ void App::render_ui() {
             if (has_selected_tile) {
                 handle_tile_panel_action(
                     ui_renderer.draw_tile_panel(language, session, selected_tile)
+                );
+            }
+            if (show_debug_overlay) {
+                handle_debug_overlay_action(
+                    ui_renderer.draw_debug_overlay(language, session, debug_state, show_debug_overlay)
                 );
             }
             break;
@@ -244,15 +256,39 @@ void App::handle_tile_panel_action(const render::TilePanelAction action) {
     }
 }
 
+void App::handle_debug_overlay_action(const render::DebugOverlayAction& action) {
+    switch (action.type) {
+        case render::DebugOverlayActionType::SpawnEnemies:
+            session.spawn_debug_enemies(action.enemy_type, action.amount);
+            break;
+        case render::DebugOverlayActionType::AddGold:
+            session.add_gold(action.amount);
+            break;
+        case render::DebugOverlayActionType::AddHp:
+            session.add_base_hp(action.amount);
+            break;
+        case render::DebugOverlayActionType::TriggerNextWave:
+            session.trigger_next_wave();
+            break;
+        case render::DebugOverlayActionType::ClearAllEnemies:
+            session.clear_all_enemies();
+            break;
+        case render::DebugOverlayActionType::None:
+            break;
+    }
+}
+
 void App::handle_modal_action(const render::ModalAction action) {
     switch (action) {
         case render::ModalAction::Restart:
             session.reset();
             clear_selection();
+            show_debug_overlay = false;
             state = AppState::Playing;
             break;
         case render::ModalAction::BackToMenu:
             clear_selection();
+            show_debug_overlay = false;
             state = AppState::MainMenu;
             break;
         case render::ModalAction::None:
