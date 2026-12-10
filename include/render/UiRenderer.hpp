@@ -36,6 +36,28 @@ namespace render {
         Close
     };
 
+    struct DebugOverlayState {
+        ecs::EnemyType enemy_type = ecs::EnemyType::Basic;
+        int spawn_count = 1;
+        int gold_amount = 100;
+        int hp_amount = 10;
+    };
+
+    enum class DebugOverlayActionType {
+        None,
+        SpawnEnemies,
+        AddGold,
+        AddHp,
+        TriggerNextWave,
+        ClearAllEnemies
+    };
+
+    struct DebugOverlayAction {
+        DebugOverlayActionType type = DebugOverlayActionType::None;
+        ecs::EnemyType enemy_type = ecs::EnemyType::Basic;
+        int amount = 0;
+    };
+
     struct UiRenderer {
         void load_fonts() const;
 
@@ -45,6 +67,10 @@ namespace render {
         TilePanelAction draw_tile_panel(loc::Language language,
                                         const game::GameSession& session,
                                         game::GridCoord tile) const;
+        DebugOverlayAction draw_debug_overlay(loc::Language language,
+                                              const game::GameSession& session,
+                                              DebugOverlayState& state,
+                                              bool& is_open) const;
         ModalAction draw_modal_screen(loc::Language language,
                                       loc::TextId title_id,
                                       loc::TextId body_id,

@@ -46,6 +46,22 @@ namespace loc {
         Upgrade,
         Sell,
         Close,
+        DebugOverlayTitle,
+        DebugEnemySpawner,
+        DebugEnemyType,
+        EnemyBasic,
+        EnemyFast,
+        EnemyHeavy,
+        DebugCount,
+        DebugSpawn,
+        DebugEconomyAndHp,
+        DebugGoldAmount,
+        DebugAddGold,
+        DebugHpAmount,
+        DebugAddHp,
+        DebugWaveControls,
+        DebugNextWave,
+        DebugClearEnemies,
         Count
     };
 
@@ -94,7 +110,23 @@ namespace loc {
             "Strongest",
             "Upgrade",
             "Sell",
-            "Close"
+            "Close",
+            "Debug / Testing",
+            "Enemy Spawner",
+            "Enemy Type",
+            "Basic",
+            "Fast",
+            "Heavy",
+            "Count",
+            "Spawn",
+            "Economy & HP",
+            "Gold Amount",
+            "Add Gold",
+            "HP Amount",
+            "Add HP",
+            "Wave & Board Controls",
+            "Trigger Next Wave",
+            "Clear All Enemies"
         },
         // Romanian
         {
@@ -131,7 +163,23 @@ namespace loc {
             "Puternic",
             "Îmbunătățește",
             "Vinde",
-            "Închide"
+            "Închide",
+            "Depanare / Testare",
+            "Generator Inamici",
+            "Tip Inamic",
+            "Simplu",
+            "Rapid",
+            "Greu",
+            "Număr",
+            "Generează",
+            "Economie și Viață",
+            "Cantitate Aur",
+            "Adaugă Aur",
+            "Cantitate Viață",
+            "Adaugă Viață",
+            "Control Valuri și Hartă",
+            "Pornește Valul Următor",
+            "Șterge Toți Inamicii"
         },
         // Japanese (with Kanji)
         {
@@ -168,7 +216,23 @@ namespace loc {
             "最強",
             "強化",
             "売却",
-            "閉じる"
+            "閉じる",
+            "デバッグ / テスト",
+            "敵生成",
+            "敵の種類",
+            "基本",
+            "高速",
+            "重装",
+            "数",
+            "生成",
+            "資金・耐久",
+            "資金量",
+            "資金追加",
+            "耐久量",
+            "耐久追加",
+            "波・盤面制御",
+            "次の波を開始",
+            "敵を全消去"
         }
     };
 
